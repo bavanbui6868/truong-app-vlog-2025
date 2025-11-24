@@ -5,10 +5,20 @@ import { disableBodyScroll, enableBodyScroll, clearAllBodyScrollLocks } from 'bo
 import { Fragment, useState, useEffect, useRef } from 'react'
 import Link from './Link'
 import headerNavLinks from '@/data/headerNavLinks'
+import AuthLinks from './AuthLinks'
 
 const MobileNav = () => {
   const [navShow, setNavShow] = useState(false)
+  const [user, setUser] = useState<any>(null)
   const navRef = useRef(null)
+
+  useEffect(() => {
+    // Check if user is logged in
+    const userData = localStorage.getItem('user')
+    if (userData) {
+      setUser(JSON.parse(userData))
+    }
+  }, [])
 
   const onToggleNav = () => {
     setNavShow((status) => {
@@ -24,6 +34,14 @@ const MobileNav = () => {
 
   useEffect(() => {
     return clearAllBodyScrollLocks
+  })
+
+  // Filter navigation links based on authentication
+  const visibleNavLinks = headerNavLinks.filter((link) => {
+    if (link.authRequired) {
+      return user !== null
+    }
+    return true
   })
 
   return (
@@ -72,7 +90,7 @@ const MobileNav = () => {
                 ref={navRef}
                 className="mt-8 flex h-full basis-0 flex-col items-start overflow-y-auto pt-2 pl-12 text-left"
               >
-                {headerNavLinks.map((link) => (
+                {visibleNavLinks.map((link) => (
                   <Link
                     key={link.title}
                     href={link.href}
@@ -82,6 +100,14 @@ const MobileNav = () => {
                     {link.title}
                   </Link>
                 ))}
+                
+                {/* Mobile Authentication Links */}
+                <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                  <AuthLinks 
+                    className="flex flex-col space-y-4" 
+                    onClick={onToggleNav}
+                  />
+                </div>
               </nav>
 
               <button

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "learn",
+    "label": "Learn",
+    "items": [
+      { "type": "category", "slugs": ["javascript", "typescript", "react"] },
+      { "type": "link", "title": "All posts", "href": "/blog" }
+    ]
+  },
+  {
+    "id": "resources",
+    "label": "Resources",
+    "items": [
+      { "type": "link", "title": "Projects", "href": "/projects" },
+      { "type": "link", "title": "About", "href": "/about" }
+    ]
+  }
+]
+
+

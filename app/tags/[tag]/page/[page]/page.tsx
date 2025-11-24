@@ -1,52 +1,42 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allBlogs } from 'contentlayer/generated'
-import tagData from 'app/tag-data.json'
 import { notFound } from 'next/navigation'
+import { tagService, postService } from '../../../../../lib/services'
 
 const POSTS_PER_PAGE = 5
 
 export const generateStaticParams = async () => {
-  const tagCounts = tagData as Record<string, number>
-  return Object.keys(tagCounts).flatMap((tag) => {
-    const postCount = tagCounts[tag]
-    const totalPages = Math.max(1, Math.ceil(postCount / POSTS_PER_PAGE))
-    return Array.from({ length: totalPages }, (_, i) => ({
-      tag: encodeURI(tag),
-      page: (i + 1).toString(),
-    }))
-  })
+  // Fetch tag and post counts from database using service
+  const tagParams = await tagService.getTagPostCountsForPagination(POSTS_PER_PAGE)
+  return tagParams
 }
 
 export default async function TagPage(props: { params: Promise<{ tag: string; page: string }> }) {
   const params = await props.params
-  const tag = decodeURI(params.tag)
-  const title = tag[0].toUpperCase() + tag.split(' ').join('-').slice(1)
+  const tagParam = decodeURI(params.tag)
   const pageNumber = parseInt(params.page)
-  const filteredPosts = allCoreContent(
-    sortPosts(allBlogs.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
-  )
-  const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE)
 
-  // Return 404 for invalid page numbers or empty pages
-  if (pageNumber <= 0 || pageNumber > totalPages || isNaN(pageNumber)) {
+  // Get posts by tag with pagination using service
+  const { posts: tagPosts, pagination: tagPagination } = await postService.getPostsByTagPaginated(tagParam, pageNumber, POSTS_PER_PAGE)
+
+  if (tagPosts.length === 0) {
     return notFound()
   }
-  const initialDisplayPosts = filteredPosts.slice(
-    POSTS_PER_PAGE * (pageNumber - 1),
-    POSTS_PER_PAGE * pageNumber
-  )
-  const pagination = {
-    currentPage: pageNumber,
-    totalPages: totalPages,
+
+  // Return 404 for invalid page numbers or empty pages
+  if (pageNumber <= 0 || pageNumber > tagPagination.totalPages || isNaN(pageNumber)) {
+    return notFound()
   }
+
+  // Get tag info for title
+  const tag = await tagService.getTagBySlug(tagParam)
+  const title = tag ? tag.name[0].toUpperCase() + tag.name.split(' ').join('-').slice(1) : tagParam
 
   return (
     <ListLayout
-      posts={filteredPosts}
-      initialDisplayPosts={initialDisplayPosts}
-      pagination={pagination}
+      posts={tagPosts}
+      initialDisplayPosts={tagPosts}
+      pagination={tagPagination}
       title={title}
     />
   )

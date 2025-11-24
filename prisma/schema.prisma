@@ -1,0 +1,250 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:admin@localhost:5432/postgres"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  avatar       String?
+  role         Role     @default(AUTHOR)
+  bio          String?
+  socialLinks  Json?    @map("social_links")
+  isVerified   Boolean  @default(false) @map("is_verified")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  posts              Post[]
+  media              Media[]
+  emailVerifications EmailVerification[]
+  passwordResets     PasswordReset[]
+
+  @@map("users")
+}
+
+model Post {
+  id            String      @id @default(uuid())
+  title         String
+  slug          String      @unique
+  content       String
+  excerpt       String?
+  featuredImage String?     @map("featured_image")
+  thumbnail     String?     // Thumbnail image URL
+  images        Json?
+  status        PostStatus  @default(DRAFT)
+  type          PostType    @default(CONTENT)
+  level         PostLevel?  // Level: BEGINNER, INTERMEDIATE, ADVANCED
+  publishedAt   DateTime?   @map("published_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  authorId      String      @map("author_id")
+  readingTime   Int?        @map("reading_time")
+  viewCount     Int         @default(0) @map("view_count")
+
+  author      User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags        PostTag[]
+  comments    Comment[]
+  categories  PostCategory[]
+  lessons     Lesson[]     // Lessons for SERIES type posts
+  relatedPosts PostRelation[] @relation("RelatedPosts") // Related posts for CONTENT type
+  asRelatedPost PostRelation[] @relation("SourcePost") // Posts that reference this one
+
+  @@map("posts")
+}
+
+model Tag {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  color       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  posts PostTag[]
+
+  @@map("tags")
+}
+
+model PostTag {
+  postId String @map("post_id")
+  tagId  String @map("tag_id")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  parentId    String?  @map("parent_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  parent   Category?      @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children Category[]     @relation("CategoryHierarchy")
+  posts    PostCategory[]
+
+  @@map("categories")
+}
+
+model PostCategory {
+  postId     String @map("post_id")
+  categoryId String @map("category_id")
+
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@map("post_categories")
+}
+
+model Comment {
+  id         String        @id @default(uuid())
+  postId     String        @map("post_id")
+  authorName String        @map("author_name")
+  authorEmail String       @map("author_email")
+  content    String
+  status     CommentStatus @default(PENDING)
+  parentId   String?       @map("parent_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentReplies")
+
+  @@map("comments")
+}
+
+model Media {
+  id           String   @id @default(uuid())
+  filename     String
+  originalName String   @map("original_name")
+  mimeType     String   @map("mime_type")
+  size         Int
+  url          String
+  altText      String?  @map("alt_text")
+  uploadedBy   String   @map("uploaded_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  uploader User @relation(fields: [uploadedBy], references: [id])
+
+  @@map("media")
+}
+
+model Setting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  AUTHOR
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  SPAM
+  REJECTED
+}
+
+enum PostType {
+  CONTENT
+  SERIES
+}
+
+enum PostLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model EmailVerification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_verifications")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_resets")
+}
+
+// Lesson model for SERIES type posts
+model Lesson {
+  id        String   @id @default(uuid())
+  postId    String   @map("post_id")
+  title     String
+  videoUrl  String?  @map("video_url")
+  content   String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("lessons")
+  @@index([postId, order])
+}
+
+// Post relations for CONTENT type posts (related, previous, next)
+model PostRelation {
+  id           String       @id @default(uuid())
+  sourcePostId String       @map("source_post_id")
+  targetPostId String       @map("target_post_id")
+  relationType RelationType @map("relation_type")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  sourcePost Post @relation("SourcePost", fields: [sourcePostId], references: [id], onDelete: Cascade)
+  targetPost Post @relation("RelatedPosts", fields: [targetPostId], references: [id], onDelete: Cascade)
+
+  @@unique([sourcePostId, targetPostId, relationType])
+  @@map("post_relations")
+  @@index([sourcePostId])
+  @@index([targetPostId])
+}
+
+enum RelationType {
+  RELATED    // Related posts (many)
+  PREVIOUS   // Previous post in sequence
+  NEXT       // Next post in sequence
+}

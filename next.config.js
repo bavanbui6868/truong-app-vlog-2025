@@ -13,7 +13,7 @@ const ContentSecurityPolicy = `
   media-src *.s3.amazonaws.com;
   connect-src *;
   font-src 'self';
-  frame-src giscus.app
+  frame-src giscus.app *.youtube.com *.youtube-nocookie.com *.vimeo.com *.vimeocdn.com player.vimeo.com
 `
 
 const securityHeaders = [

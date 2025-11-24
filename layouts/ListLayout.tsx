@@ -118,7 +118,7 @@ export default function ListLayout({
         <ul>
           {!filteredBlogPosts.length && 'No posts found.'}
           {displayPosts.map((post) => {
-            const { path, date, title, summary, tags } = post
+            const { path, date, title, summary, tags, image } = post
             return (
               <li key={path} className="py-4">
                 <article className="space-y-2 xl:grid xl:grid-cols-4 xl:items-baseline xl:space-y-0">
@@ -129,18 +129,32 @@ export default function ListLayout({
                     </dd>
                   </dl>
                   <div className="space-y-3 xl:col-span-3">
-                    <div>
-                      <h3 className="text-2xl leading-8 font-bold tracking-tight">
-                        <Link href={`/${path}`} className="text-gray-900 dark:text-gray-100">
-                          {title}
+                    <div className="flex flex-col sm:flex-row gap-4 items-start">
+                      {/* Blog post image, if available */}
+                      {image ? (
+                        <Link href={`/${path}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={image}
+                            alt={title}
+                            className="w-full sm:w-48 h-36 object-cover rounded-lg mb-2 sm:mb-0"
+                            loading="lazy"
+                          />
                         </Link>
-                      </h3>
-                      <div className="flex flex-wrap">
-                        {tags?.map((tag) => <Tag key={tag} text={tag} />)}
+                      ) : null}
+                      <div className="flex-1">
+                        <h3 className="text-2xl leading-8 font-bold tracking-tight">
+                          <Link href={`/${path}`} className="text-gray-900 dark:text-gray-100">
+                            {title}
+                          </Link>
+                        </h3>
+                        <div className="flex flex-wrap">
+                          {tags?.map((tag) => <Tag key={tag} text={tag} />)}
+                        </div>
+                        <div className="prose max-w-none text-gray-500 dark:text-gray-400 mt-2">
+                          {summary}
+                        </div>
                       </div>
-                    </div>
-                    <div className="prose max-w-none text-gray-500 dark:text-gray-400">
-                      {summary}
                     </div>
                   </div>
                 </article>

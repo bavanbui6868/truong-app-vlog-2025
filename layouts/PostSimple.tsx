@@ -9,15 +9,26 @@ import SectionContainer from '@/components/SectionContainer'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 
+// Flexible content type that can handle both Contentlayer and database posts
+type PostContent = CoreContent<Blog> | {
+  slug: string
+  date: string
+  title: string
+  path?: string
+}
+
 interface LayoutProps {
-  content: CoreContent<Blog>
+  content: PostContent
   children: ReactNode
-  next?: { path: string; title: string }
-  prev?: { path: string; title: string }
+  next?: { slug: string; title: string; path?: string }
+  prev?: { slug: string; title: string; path?: string }
 }
 
 export default function PostLayout({ content, next, prev, children }: LayoutProps) {
-  const { path, slug, date, title } = content
+  const slug = content.slug
+  const date = content.date
+  const title = content.title
+  const path = 'path' in content ? content.path : `blog/${slug}`
 
   return (
     <SectionContainer>
@@ -50,10 +61,10 @@ export default function PostLayout({ content, next, prev, children }: LayoutProp
             )}
             <footer>
               <div className="flex flex-col text-sm font-medium sm:flex-row sm:justify-between sm:text-base">
-                {prev && prev.path && (
+                {prev && (
                   <div className="pt-4 xl:pt-8">
                     <Link
-                      href={`/${prev.path}`}
+                      href={`/${prev.path || `blog/${prev.slug}`}`}
                       className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
                       aria-label={`Previous post: ${prev.title}`}
                     >
@@ -61,10 +72,10 @@ export default function PostLayout({ content, next, prev, children }: LayoutProp
                     </Link>
                   </div>
                 )}
-                {next && next.path && (
+                {next && (
                   <div className="pt-4 xl:pt-8">
                     <Link
-                      href={`/${next.path}`}
+                      href={`/${next.path || `blog/${next.slug}`}`}
                       className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
                       aria-label={`Next post: ${next.title}`}
                     >

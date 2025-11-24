@@ -9,6 +9,7 @@ import Image from '@/components/Image'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
+import type { DatabasePost } from '../types/post'
 
 const editUrl = (path) => `${siteMetadata.siteRepo}/blob/main/data/${path}`
 const discussUrl = (path) =>
@@ -21,16 +22,43 @@ const postDateTemplate: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 }
 
+// Flexible content type that can handle both Contentlayer and database posts
+type PostContent = CoreContent<Blog> | {
+  slug: string
+  date: string
+  title: string
+  tags: string[]
+  path?: string
+  filePath?: string
+}
+
+// Flexible author type
+type PostAuthor = CoreContent<Authors> | {
+  name: string
+  avatar?: string
+  twitter?: string
+  bio?: string
+}
+
 interface LayoutProps {
-  content: CoreContent<Blog>
-  authorDetails: CoreContent<Authors>[]
-  next?: { path: string; title: string }
-  prev?: { path: string; title: string }
+  content: PostContent
+  authorDetails: PostAuthor[]
+  next?: { slug: string; title: string; path?: string }
+  prev?: { slug: string; title: string; path?: string }
   children: ReactNode
 }
 
 export default function PostLayout({ content, authorDetails, next, prev, children }: LayoutProps) {
-  const { filePath, path, slug, date, title, tags } = content
+  // Extract common properties with fallbacks for database posts
+  const slug = content.slug
+  const date = content.date
+  const title = content.title
+  const tags = content.tags || []
+  
+  // Handle path for both Contentlayer and database posts
+  const path = ('path' in content && content.path) ? content.path : `blog/${slug}`
+  const filePath = 'filePath' in content ? content.filePath : undefined
+  
   const basePath = path.split('/')[0]
 
   return (
@@ -99,8 +127,12 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                 <Link href={discussUrl(path)} rel="nofollow">
                   Discuss on Twitter
                 </Link>
-                {` • `}
-                <Link href={editUrl(filePath)}>View on GitHub</Link>
+                {filePath && (
+                  <>
+                    {` • `}
+                    <Link href={editUrl(filePath)}>View on GitHub</Link>
+                  </>
+                )}
               </div>
               {siteMetadata.comments && (
                 <div
@@ -113,7 +145,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
             </div>
             <footer>
               <div className="divide-gray-200 text-sm leading-5 font-medium xl:col-start-1 xl:row-start-2 xl:divide-y dark:divide-gray-700">
-                {tags && (
+                {tags && tags.length > 0 && (
                   <div className="py-4 xl:py-8">
                     <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
                       Tags
@@ -127,23 +159,23 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                 )}
                 {(next || prev) && (
                   <div className="flex justify-between py-4 xl:block xl:space-y-8 xl:py-8">
-                    {prev && prev.path && (
+                    {prev && (
                       <div>
                         <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
                           Previous Article
                         </h2>
                         <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${prev.path}`}>{prev.title}</Link>
+                          <Link href={`/${prev.path || `blog/${prev.slug}`}`}>{prev.title}</Link>
                         </div>
                       </div>
                     )}
-                    {next && next.path && (
+                    {next && (
                       <div>
                         <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
                           Next Article
                         </h2>
                         <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${next.path}`}>{next.title}</Link>
+                          <Link href={`/${next.path || `blog/${next.slug}`}`}>{next.title}</Link>
                         </div>
                       </div>
                     )}
